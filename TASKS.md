@@ -120,6 +120,7 @@ States: **Tested** (implemented and covered by automated tests) · **Implemented
 | Feature | State | Evidence |
 |---|---|---|
 | Offline after install (service worker) | Tested | `canvas-offline.spec.ts` |
+| Dependency review | Done | `npm audit` 0 vulnerabilities (patched build-tool pins in `overrides`) |
 | Accessibility (labels, focus rings, keyboard flows, contrast) | Tested | `a11y.spec.ts` — axe: no serious/critical violations (incl. colour contrast) on 8 pages + editor |
 
 ## Known limitations / next steps

@@ -60,6 +60,10 @@ Fixtures for E2E are generated deterministically by `node e2e/fixtures/make-fixt
 - Podium declared an alphabetical winner on a tie (fixed earlier: tie-aware headline and medals).
 - JSON import kept links to collections that do not exist in the library.
 
+### Dependency review (2026-12-06)
+- `npm audit`: **0 vulnerabilities** after pinning patched versions of build-time tooling via `overrides` in `package.json` (terser, glob, minimatch, cross-spawn) and `image-size`. Build, service-worker precache, and all unit/E2E tests pass with the pins.
+- `image-size` (pulled in by pptxgenjs) is only used by pptxgenjs under Node.js and is not present in the browser bundle (verified by searching `dist/`).
+
 ### Manual checks performed
 - Rendered team answer sheet PDF (two rounds, numbering continues 1–11).
 - Visual review of dashboard, altered-logo editor (mirror + rotate output), neighbours map (Germany: 9 real neighbours, labelled, hidden target), silhouette (auto cutout), search history card.

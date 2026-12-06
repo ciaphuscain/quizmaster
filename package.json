@@ -68,5 +68,12 @@
     "vite": "8.3.6",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.0"
+  },
+  "overrides": {
+    "terser": "5.51.4",
+    "glob": "15.0.0",
+    "minimatch": "11.0.10",
+    "cross-spawn": "8.0.0",
+    "image-size": "2.3.0"
   }
 }
