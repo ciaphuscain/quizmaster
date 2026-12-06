@@ -67,3 +67,28 @@ export function standings(sb: Scoreboard): Standing[] {
   rows.forEach((r, i) => { r.rank = i > 0 && rows[i - 1].score === r.score ? rows[i - 1].rank : i + 1; });
   return rows;
 }
+
+const csvCell = (v: string | number) => {
+  const s = String(v);
+  // quote when needed; neutralise spreadsheet formula injection in team names
+  const safe = /^[=+\-@\t\r]/.test(s) && typeof v === 'string' ? `'${s}` : s;
+  return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+/** Final results as CSV: rank, team, one column per round, adjustments, total, correct answers. */
+export function resultsCsv(sb: Scoreboard, rounds: { title: string; questionIds: string[] }[]): string {
+  const roundOf = new Map<string, number>();
+  rounds.forEach((r, i) => r.questionIds.forEach((q) => roundOf.set(q, i)));
+  const header = ['Rank', 'Team', ...rounds.map((r) => r.title), 'Other adjustments', 'Total', 'Correct answers'];
+  const rows = standings(sb).map((t) => {
+    const per = rounds.map(() => 0);
+    let other = 0;
+    for (const a of sb.awards.filter((x) => x.teamId === t.id)) {
+      const i = roundOf.get(a.questionId);
+      if (i === undefined) other += a.points; else per[i] += a.points;
+    }
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    return [t.rank, t.name, ...per.map(r2), r2(other), t.score, t.correct];
+  });
+  return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

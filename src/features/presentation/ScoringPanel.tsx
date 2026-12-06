@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Check, X, Plus, Trash2, Trophy, RotateCcw, Minus } from 'lucide-react';
+import { Check, X, Plus, Trash2, Trophy, RotateCcw, Minus, Download } from 'lucide-react';
 import type { Question, Round } from '@/types/schema';
 import { Button, Input } from '@/components/ui/primitives';
 import { matchAnswer } from '@/utils/answers';
 import { cn } from '@/utils/misc';
-import { addTeam, adjust, clearMarks, markCorrect, markWrong, removeTeam, renameTeam, standings, teamResult, questionPoints, type Scoreboard } from './scoring';
+import { addTeam, adjust, clearMarks, markCorrect, markWrong, removeTeam, renameTeam, standings, teamResult, questionPoints, resultsCsv, type Scoreboard } from './scoring';
+import { downloadBlob, safeFilename } from '@/features/questions/actions';
 
 /** Host-only scoring: teams, per-question marking, fuzzy answer checker and leaderboard control. */
-export function ScoringPanel({ board, setBoard, q, round, showingLeaderboard, onToggleLeaderboard }: {
+export function ScoringPanel({ board, setBoard, q, round, showingLeaderboard, onToggleLeaderboard, rounds = [], quizTitle = 'quiz' }: {
   board: Scoreboard; setBoard: (b: Scoreboard) => void; q: Question | undefined; round: Round | null;
-  showingLeaderboard: boolean; onToggleLeaderboard: () => void;
+  showingLeaderboard: boolean; onToggleLeaderboard: () => void; rounds?: { title: string; questionIds: string[] }[]; quizTitle?: string;
 }) {
   const [name, setName] = useState('');
   const [guess, setGuess] = useState('');
@@ -59,6 +60,7 @@ export function ScoringPanel({ board, setBoard, q, round, showingLeaderboard, on
           )}
         </div>
       )}
+      {board.teams.length > 0 && <Button size="sm" variant="ghost" className="self-start" data-testid="export-results" onClick={() => downloadBlob(new Blob(['\ufeff' + resultsCsv(board, rounds)], { type: 'text/csv;charset=utf-8' }), `${safeFilename(quizTitle)}-results.csv`)}><Download size={12} />Export results (CSV)</Button>}
       {board.awards.length > 0 && <Button size="sm" variant="ghost" className="self-start text-danger" onClick={() => confirm('Reset all scores (teams are kept)?') && setBoard({ ...board, awards: [] })}><RotateCcw size={12} />Reset scores</Button>}
     </div>
   );

@@ -12,6 +12,13 @@ describe('geography round generator', () => {
     expect(a.every((iso) => getCountry(iso)!.region === 'Europe' && getCountry(iso)!.unMember)).toBe(true);
     expect(pickCountries({ ...o, seed: 7 }).map((x) => x.country.iso3)).not.toEqual(a);
   });
+  it('excludes countries already used in the quiz', () => {
+    const o = { mode: 'country-flag' as const, region: 'Oceania' as const, difficulty: 'mixed' as const, count: 50, sovereignOnly: true, seed: 5 };
+    const all = pickCountries(o).map((x) => x.country.iso3);
+    const rest = pickCountries({ ...o, exclude: all.slice(0, 5) }).map((x) => x.country.iso3);
+    expect(rest).toHaveLength(all.length - 5);
+    expect(rest.some((i) => all.slice(0, 5).includes(i))).toBe(false);
+  });
   it('respects difficulty (easy flags are larger countries than hard ones)', () => {
     const base = { mode: 'country-border' as const, region: 'all' as const, count: 15, sovereignOnly: true, seed: 1 };
     const easy = pickCountries({ ...base, difficulty: 'easy' }), hard = pickCountries({ ...base, difficulty: 'hard' });

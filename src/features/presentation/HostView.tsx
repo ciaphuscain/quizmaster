@@ -231,7 +231,8 @@ export default function HostView() {
           </div>
         </div>
         <aside className="flex w-96 shrink-0 flex-col gap-3 overflow-auto border-l border-line bg-panel p-4 text-xs">
-          <ScoringPanel board={board} setBoard={setBoard} q={q} round={slide?.kind === 'question' ? slide.round : null} showingLeaderboard={s.showLeaderboard} onToggleLeaderboard={actions.leaderboard} />
+          <ScoringPanel board={board} setBoard={setBoard} q={q} round={slide?.kind === 'question' ? slide.round : null} showingLeaderboard={s.showLeaderboard} onToggleLeaderboard={actions.leaderboard}
+            quizTitle={tree.quiz.title} rounds={tree.rounds.filter((r) => r.refs.length).map((r) => ({ title: r.title, questionIds: r.refs.map((x) => x.questionId) }))} />
           {q ? (
             <>
               <div className="rounded-md border border-success/40 bg-success/10 p-3">

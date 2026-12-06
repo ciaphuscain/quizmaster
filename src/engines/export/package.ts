@@ -255,10 +255,11 @@ export async function importQuestionsJson(text: string): Promise<number> {
   const r = z.object({ questions: z.array(QuestionSchema) }).safeParse(raw);
   if (!r.success) throw new PackageError('JSON does not contain valid questions', r.error.issues.slice(0, 10).map((i) => `${i.path.join('.')}: ${i.message}`));
   let n = 0;
-  await db.transaction('rw', db.questions, db.summaries, async () => {
+  await db.transaction('rw', db.questions, db.summaries, db.collections, async () => {
+    const cols = new Set(await db.collections.toCollection().primaryKeys());
     for (const q of r.data.questions) {
       const id = (await db.questions.get(q.id)) ? uid('q') : q.id;
-      const next = { ...q, id };
+      const next = { ...q, id, collectionIds: q.collectionIds.filter((c) => cols.has(c)) }; // drop links to collections not in this library
       await db.questions.put(next); await db.summaries.put(summarize(next)); n++;
     }
   });

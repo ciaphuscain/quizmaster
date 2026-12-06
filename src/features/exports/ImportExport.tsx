@@ -6,7 +6,7 @@ import { PageHeader } from '@/app/AppLayout';
 import { Button, Select } from '@/components/ui/primitives';
 import { Dialog, toast, errorMessage } from '@/components/ui/overlays';
 import { buildPackage, exportQuestionsJson, importPackage, importQuestionsJson, parsePackage, PackageError, type ParsedPackage } from '@/engines/export/package';
-import { exportAnswerKeyPdf, exportPptx, exportQuestionSheetPdf, type ExportItem } from '@/engines/export/documents';
+import { exportAnswerKeyPdf, exportPptx, exportQuestionSheetPdf, exportTeamAnswerSheetPdf, type ExportItem } from '@/engines/export/documents';
 import { downloadBlob, pickFiles, safeFilename } from '@/features/questions/actions';
 import { quizzesRepo } from '@/db/repositories/other';
 import { useSettings } from '@/stores/settings';
@@ -19,7 +19,7 @@ async function itemsForScope(scope: string): Promise<{ title: string; items: Exp
     if (!t) throw new Error('Quiz not found');
     const qs = new Map((await db.questions.bulkGet(t.rounds.flatMap((r) => r.refs.map((x) => x.questionId)))).filter((q): q is Question => !!q).map((q) => [q.id, q]));
     let n = 0;
-    const items = t.rounds.flatMap((r) => r.refs.map((ref) => qs.get(ref.questionId)).filter((q): q is Question => !!q).map((q) => ({ question: q, number: ++n, roundTitle: r.title })));
+    const items = t.rounds.flatMap((r) => r.refs.map((ref) => qs.get(ref.questionId)).filter((q): q is Question => !!q).map((q) => ({ question: q, number: ++n, roundTitle: r.title, roundKey: r.id })));
     return { title: t.quiz.title, items, answerReveal: t.quiz.settings.answerReveal ?? 'each' };
   }
   const qs = await db.questions.where('status').notEqual('archived').toArray();
@@ -60,6 +60,11 @@ export default function ImportExport() {
     const { title, items } = await itemsForScope(scope);
     if (!items.length) throw new Error('No questions in scope');
     downloadBlob(key ? await exportAnswerKeyPdf(title, items) : await exportQuestionSheetPdf(title, items, setBusy), `${fileBase}-${key ? 'answer-key' : 'questions'}.pdf`);
+  });
+  const doSheet = () => run('Team answer sheet', async () => {
+    const { title, items } = await itemsForScope(scope);
+    if (!items.length) throw new Error('No questions in scope');
+    downloadBlob(await exportTeamAnswerSheetPdf(title, items), `${fileBase}-team-answer-sheet.pdf`);
   });
   const doPptx = () => run('PowerPoint export', async () => {
     const { title, items, answerReveal } = await itemsForScope(scope);
@@ -116,9 +121,10 @@ export default function ImportExport() {
             <Card icon={<FileJson size={16} />} title="JSON (data only)" desc="Validated question data without media bytes — handy for scripts and version control.">
               <Button disabled={!!busy} onClick={doJson}><Download size={14} />Export JSON</Button>
             </Card>
-            <Card icon={<FileText size={16} />} title="PDF" desc="Printable question sheet with rendered slides, and a separate answer key with alternatives and hints.">
+            <Card icon={<FileText size={16} />} title="PDF" desc="Printable question sheet with rendered slides, an answer key with alternatives and hints, and a team answer sheet (numbered blanks per round) for pen-and-paper quizzes.">
               <Button disabled={!!busy} onClick={() => doPdf(false)}><Download size={14} />Question sheet</Button>
               <Button disabled={!!busy} onClick={() => doPdf(true)} data-testid="export-answer-key"><Download size={14} />Answer key</Button>
+              <Button disabled={!!busy} onClick={doSheet} data-testid="export-team-sheet"><Download size={14} />Team answer sheet</Button>
             </Card>
             <Card icon={<Presentation size={16} />} title="PowerPoint (.pptx)" desc="Question and answer slides rendered at full resolution, ordered by the quiz's answer-reveal setting; audio clues embedded as WAV; answers in speaker notes. Progressive reveals and timers are not interactive in PowerPoint.">
               <Button disabled={!!busy} onClick={doPptx}><Download size={14} />Export PPTX</Button>

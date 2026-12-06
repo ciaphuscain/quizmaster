@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/db/database';
 import { Wand2, Shuffle } from 'lucide-react';
 import { Button, Field, Input, Select, Toggle } from '@/components/ui/primitives';
 import { Dialog, toast, errorMessage } from '@/components/ui/overlays';
@@ -12,7 +14,13 @@ import { DIFFICULTIES, type Difficulty } from '@/types/schema';
 export function GenerateRoundDialog({ quizId, open, onOpenChange }: { quizId: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const [o, setO] = useState<GenOptions>({ mode: 'country-flag', region: 'all', difficulty: 'mixed', count: 10, sovereignOnly: true, seed: Math.floor(Math.random() * 1e6) });
   const [busy, setBusy] = useState(false);
-  const preview = useMemo(() => pickCountries(o), [o]);
+  // countries already used anywhere in this quiz are excluded so rounds never repeat an answer
+  const used = useLiveQuery(async () => {
+    const refs = await db.quizQuestionRefs.where('quizId').equals(quizId).toArray();
+    const qs = await db.questions.bulkGet(refs.map((r) => r.questionId));
+    return qs.flatMap((q) => (q ? q.scene.layers.flatMap((l) => (l.kind === 'country' && l.iso3 ? [l.iso3] : [])) : []));
+  }, [quizId, open]) ?? [];
+  const preview = useMemo(() => pickCountries({ ...o, exclude: used }), [o, used]);
   const go = async () => {
     setBusy(true);
     try {
@@ -21,7 +29,12 @@ export function GenerateRoundDialog({ quizId, open, onOpenChange }: { quizId: st
       // reuse an untouched, empty first round instead of leaving it behind
       const tree = await quizzesRepo.tree(quizId);
       const empty = tree?.rounds.length === 1 && !tree.rounds[0].refs.length ? tree.rounds[0] : null;
-      const r = empty ? { ...empty, title: roundTitle(o) } : await quizzesRepo.addRound(quizId, roundTitle(o));
+      // give repeated titles a number so rounds stay distinguishable
+      const base = roundTitle(o);
+      const taken = new Set((tree?.rounds ?? []).filter((x) => x !== empty).map((x) => x.title));
+      let title = base;
+      for (let k = 2; taken.has(title); k++) title = `${base} ${k}`;
+      const r = empty ? { ...empty, title } : await quizzesRepo.addRound(quizId, title);
       if (empty) await quizzesRepo.updateRound(empty.id, { title: r.title });
       await quizzesRepo.addQuestions(r.id, qs.map((q) => q.id));
       toast.success(`Generated “${r.title}”`, `${qs.length} questions with answers, aliases and hints from real data.`);

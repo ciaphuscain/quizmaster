@@ -18,6 +18,7 @@ States: **Tested** (implemented and covered by automated tests) · **Implemented
 | Search, filters (game, difficulty, status, tags, collection), sort | Tested | `repositories.test.ts`, `performance.test.ts` |
 | Virtualised list + thumbnails for 10k questions | Tested | 10k filter+sort ≈ 8 ms (`performance.test.ts`); list uses @tanstack/react-virtual |
 | Autosave (debounced, status, retry, unsaved-change flush, recovery after reload) | Tested | E2E flows 2+3, canvas test |
+| No data loss on leave / question switch / tab close (flush + crash-recovery snapshot, stale snapshots ignored) | Tested | `no-data-loss.spec.ts` |
 | Conflict detection (no silent overwrite) | Tested | `repositories.test.ts` |
 | Revision history + restore | Tested | `repositories.test.ts` |
 | Collections (many-to-many) | Tested | `repositories.test.ts` |
@@ -98,6 +99,7 @@ States: **Tested** (implemented and covered by automated tests) · **Implemented
 | One-click demo quiz (7 rounds, 7 modes, passes the health check) | Tested | `demo.test.ts`, `showtime.spec.ts` |
 | Quiz health check with jump-to-fix | Tested | `health.test.ts`, `showtime.spec.ts` |
 | Command palette (Ctrl K) | Tested | `showtime.spec.ts` |
+| Team answer sheet PDF and results CSV (per-round breakdown, formula-injection safe) | Tested | `scoring.test.ts`, `paper-and-results.spec.ts` |
 | Answer reveal timing: after each question / end of each round / end of quiz, answer locked while asking, answer run-through, PPTX order | Tested | `reveal.test.ts`, `reveal-at-end.spec.ts` |
 
 ## Import / export

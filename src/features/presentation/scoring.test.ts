@@ -32,3 +32,17 @@ describe('scoring', () => {
     expect(t.awards[0].points).toBe(0);
   });
 });
+
+import { resultsCsv } from './scoring';
+describe('results CSV', () => {
+  it('breaks totals down by round and escapes unsafe names', () => {
+    let t = addTeam(addTeam(emptyScoreboard(), 'Owls, the'), '=HYPERLINK("x")');
+    t = markCorrect(t, t.teams[0].id, { id: 'a', points: 10 }, null);
+    t = markCorrect(t, t.teams[0].id, { id: 'b', points: 5 }, null);
+    t = adjust(t, t.teams[1].id, 'manual', 2);
+    const csv = resultsCsv(t, [{ title: 'Round 1', questionIds: ['a'] }, { title: 'Round 2', questionIds: ['b'] }]).trim().split('\r\n');
+    expect(csv[0]).toBe('Rank,Team,Round 1,Round 2,Other adjustments,Total,Correct answers');
+    expect(csv[1]).toBe('1,"Owls, the",10,5,0,15,2');
+    expect(csv[2]).toBe(`2,"'=HYPERLINK(""x"")",0,0,2,2,0`);
+  });
+});
