@@ -5,7 +5,8 @@ import { Save, Undo2, Redo2, Copy, ClipboardPaste, Download, Presentation, Keybo
 import { questionsRepo } from '@/db/repositories/questions';
 import { useEditor, type Tool } from '@/stores/editor';
 import { useSettings } from '@/stores/settings';
-import { useAutosave } from '@/hooks/useAutosave';
+import { useAutosave, flushEditorNow, takeRecovery, clearRecovery } from '@/hooks/useAutosave';
+import { validateQuestion } from '@/db/repositories/questions';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { CanvasStage } from '@/components/editors/CanvasStage';
 import { Button, Kbd, Select } from '@/components/ui/primitives';
@@ -54,14 +55,28 @@ export default function EditorPage() {
   useEffect(() => {
     let alive = true;
     setLoadError(null);
-    questionsRepo.get(id!).then((q) => {
+    // switching question: persist the previous one's last edits first
+    flushEditorNow().then(() => questionsRepo.get(id!)).then((q) => {
       if (!alive) return;
       if (!q) setLoadError('Question not found. It may have been deleted.');
-      else useEditor.getState().load(q);
+      else {
+        useEditor.getState().load(q);
+        // crash recovery: unsaved changes from a closed/refreshed tab are re-applied as an undoable edit
+        const snap = takeRecovery(q.id, q.version);
+        if (snap) {
+          try {
+            const recovered = validateQuestion({ ...snap.draft, version: q.version });
+            useEditor.getState().update((d) => { Object.assign(d, recovered); });
+            toast.info('Recovered unsaved changes from your last session', 'Press Ctrl+Z to discard them.');
+          } catch { /* invalid snapshot: ignore */ }
+          clearRecovery(q.id);
+        }
+      }
     }).catch((e) => setLoadError(errorMessage(e)));
     return () => { alive = false; };
   }, [id]);
-  useEffect(() => () => useEditor.getState().unload(), []);
+  // flush synchronously-captured unsaved changes BEFORE clearing the editor (cleanups run in declaration order)
+  useEffect(() => () => { void flushEditorNow(); useEditor.getState().unload(); }, []);
   useEffect(() => {
     const h = () => setRightTab('element');
     window.addEventListener('qm-focus-inspector', h);
